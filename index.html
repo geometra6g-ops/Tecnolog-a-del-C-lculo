@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tecnología del cálculo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: gabinete de museo de ciencias de noche, preciso, en voseo
+   IDEA: tres instrumentos sobre la mesa del taller; se los abre para ver cómo cuentan
+   PICTURE: máquinas de latón y madera en 3D con sus engranajes a la vista; la regla de cálculo a tamaño real
+   COLOUR and TYPE: azul noche, latón, marfil y coral de acento; Inter
+   LAYOUT: título y pestañas; visor grande a la izquierda, controles y explicación a la derecha; en celular se apilan */
+:root{color-scheme:dark;--bg:#0d111a;--panel:#131925;--line:#242d3d;--ink:#e8ebf2;--mute:#8a93a6;--coral:#ff7a59;--lav:#e1e4ff;--brass:#d6ae5c;--ok:#5fd39b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:28px 28px;color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1280px;margin:auto;padding:22px max(4vw,14px) 48px}
+h1{font-size:clamp(26px,4vw,36px);line-height:1.08;margin:0;font-weight:700;text-wrap:balance}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 18px}
+.tab,.btn,.opt{font:inherit;cursor:pointer;border:1px solid #2a3344;background:#161c28;color:#cfd5e1;border-radius:10px}
+.tab{padding:0 14px;min-height:42px;font-size:14px}
+.tab[aria-selected=true],.opt.on{background:var(--lav);color:#121826;border-color:var(--lav)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--coral);outline-offset:2px}
+.grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.left{display:flex;flex-direction:column;gap:8px}
+.fig{position:relative;background:radial-gradient(ellipse at 50% 60%,#1c2436,#0e131d 72%);border:1px solid var(--line);border-radius:14px;aspect-ratio:1.35/1;overflow:hidden}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.tag{position:absolute;top:10px;left:14px;right:14px;font-size:13px;color:var(--mute);font-weight:600;pointer-events:none}
+.side{display:flex;flex-direction:column;gap:10px}
+.small{font-size:13px;color:var(--mute)}
+h2{font-size:21px;margin:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px 14px;font-size:14.5px}
+.card h4{margin:0 0 4px;font-size:13px;color:var(--mute);font-weight:600}
+.card.key{background:var(--lav);color:#151b2a;border-color:var(--lav)}.card.key h4{color:#50577a}
+.btn{min-height:44px;padding:0 16px;font-weight:600;font-size:15px}
+.btn.pri{background:var(--coral);border-color:var(--coral);color:#fff}
+.btn:disabled{opacity:.45;cursor:default}
+.row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.opt{min-height:40px;padding:0 12px;font-size:14px}
+.chips .opt{font-size:13px;min-height:36px}
+.reg{font:700 clamp(26px,3.4vw,34px) 'Courier New',ui-monospace,monospace;letter-spacing:.12em;background:#0b0f17;border:1px solid #2a3344;border-radius:10px;padding:6px 12px;color:var(--brass);text-align:right;font-variant-numeric:tabular-nums}
+.reg small{display:block;font:600 12px Inter,system-ui;letter-spacing:0;color:var(--mute);text-align:left}
+input[type=text],input[type=number]{font:600 17px Inter,system-ui;background:#0b0f17;color:var(--ink);border:1px solid #2a3344;border-radius:10px;padding:0 10px;height:44px;width:120px}
+input[type=range]{flex:1;accent-color:var(--coral);height:32px;min-width:120px}
+.steps{margin:0;padding-left:20px}.steps li{margin:3px 0}.steps li.now{color:var(--coral);font-weight:600}
+.pane[hidden]{display:none}
+.rule{position:relative;background:radial-gradient(ellipse at 50% 50%,#1c2436,#0e131d 75%);border:1px solid var(--line);border-radius:14px;padding:10px 6px;overflow:hidden}
+.rule svg{display:block;width:100%;height:auto;touch-action:none;user-select:none}
+.lupa{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#f3eee0}
+.lupa svg{display:block;width:100%;height:auto}
+.lupa .tag{top:6px}
+.readings{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;text-align:center}
+.readings div{background:#0b0f17;border:1px solid #2a3344;border-radius:10px;padding:6px 4px}
+.readings b{display:block;font-size:12px;color:var(--mute)}.readings span{font:700 17px 'Courier New',monospace;color:var(--brass)}
+@media(max-width:520px){.readings span{font-size:14px}}
+.two{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;margin-top:16px}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Tecnología del cálculo: máquinas que suman, multiplican y miden</h1>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" data-tab="pascal" aria-selected="true">1 · Pascalina (1642)</button>
+    <button class="tab" role="tab" data-tab="leibniz" aria-selected="false">2 · Calculadora de Leibniz (1673–1694)</button>
+    <button class="tab" role="tab" data-tab="regla" aria-selected="false">3 · Regla de cálculo</button>
+  </div>
+
+  <!-- PASCALINA -->
+  <section class="pane" id="p-pascal">
+    <div class="grid">
+      <div class="left">
+        <div class="fig" id="figP"><canvas id="cvP"></canvas><div class="tag" id="tagP">Tocá un número de una rueda para sumarlo · arrastrá para girar la vista</div></div>
+        <div class="row"><span class="small">Tapa:</span><button class="opt" data-pcov="1">Cerrada</button><button class="opt on" data-pcov="0.22">Transparente</button><button class="opt" data-pcov="0">Sin tapa</button><button class="opt" id="pFocus">Ver el sautoir de cerca</button><button class="opt" id="pFull">Ver toda la máquina</button></div>
+      </div>
+      <div class="side">
+        <div class="reg"><small id="pRegL">Resultado (fila directa)</small><span id="pReg">000000</span></div>
+        <div class="row"><input type="text" id="pIn" inputmode="numeric" value="27" aria-label="Número a sumar"><button class="btn pri" id="pAdd">Sumar</button><button class="btn" id="pZero">Poner a cero</button></div>
+        <div class="row chips"><span class="small">Ejemplos:</span><button class="opt" id="pEx1">999 + 1 (acarreo en cadena)</button><button class="opt" id="pEx2">Resta 52 − 17</button><button class="opt" id="pMode">Modo resta</button></div>
+        <div class="card" id="pMsg"></div>
+        <div class="card"><h4>Piezas (tocá para resaltar)</h4><div class="row chips" id="pParts"></div><div id="pPart" style="margin-top:8px"></div></div>
+        <div class="card"><h4>Historia</h4>Blaise Pascal la diseñó en 1642, con 18 o 19 años, para ayudar a su padre, recaudador de impuestos en Ruan. Hizo unos 50 prototipos antes del modelo final. Suma y resta de forma automática; multiplica y divide repitiendo sumas y restas. Su gran idea fue el <b>sautoir</b>, la pieza que “salta” para llevarse una decena a la rueda siguiente.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LEIBNIZ -->
+  <section class="pane" id="p-leibniz" hidden>
+    <div class="grid">
+      <div class="left">
+        <div class="fig" id="figL"><canvas id="cvL"></canvas><div class="tag" id="tagL">Ajustá las perillas, girá la manivela · arrastrá para girar la vista</div></div>
+        <div class="row"><span class="small">Tapa:</span><button class="opt" data-lcov="1">Cerrada</button><button class="opt on" data-lcov="0.22">Transparente</button><button class="opt" data-lcov="0">Sin tapa</button><button class="opt" id="lFocus">Ver el tambor escalonado</button><button class="opt" id="lFull">Ver toda la máquina</button></div>
+      </div>
+      <div class="side">
+        <div class="row" style="gap:10px"><div class="reg" style="flex:1"><small>Acumulador</small><span id="lAcc">00000000</span></div><div class="reg" style="width:120px"><small>Perillas</small><span id="lOp">0000</span></div></div>
+        <div class="row"><span class="small" style="min-width:70px">Perillas:</span><span id="lKnobs" class="row"></span></div>
+        <div class="row"><button class="btn pri" id="lCrank">↻ Girar la manivela</button><button class="btn" id="lBack">↺ Al revés (restar)</button></div>
+        <div class="row"><button class="btn" id="lShL">← Correr el carro</button><button class="btn" id="lShR">Carro →</button><span class="small" id="lShift"></span><button class="btn" id="lClr">Borrar</button></div>
+        <div class="row"><input type="text" id="lA" inputmode="numeric" value="237" aria-label="Primer factor" style="width:90px"><b>×</b><input type="text" id="lB" inputmode="numeric" value="14" aria-label="Segundo factor" style="width:80px"><button class="btn pri" id="lMul">Multiplicar paso a paso</button></div>
+        <div class="card" id="lMsg"></div>
+        <div class="card"><h4>Piezas (tocá para resaltar)</h4><div class="row chips" id="lParts"></div><div id="lPart" style="margin-top:8px"></div></div>
+        <div class="card"><h4>Historia</h4>Gottfried Leibniz presentó un modelo de madera en la Royal Society de Londres en 1673 y terminó la máquina en 1694. Fue la primera calculadora capaz de hacer las cuatro operaciones. Su pieza clave, el <b>tambor escalonado</b> (rueda de Leibniz), se usó en calculadoras mecánicas durante casi tres siglos, hasta la Curta de la década de 1970.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- REGLA DE CÁLCULO -->
+  <section class="pane" id="p-regla" hidden>
+    <div class="rule"><svg id="svR" viewBox="0 0 1200 300"></svg></div>
+    <div class="two">
+      <div class="left">
+        <div class="lupa"><svg id="svZ" viewBox="0 0 220 110" preserveAspectRatio="xMidYMid meet"></svg><div class="tag" style="color:#555">Lupa: escalas C y D junto al cursor</div></div>
+        <div class="readings" id="rRead"></div>
+        <div class="small">Arrastrá la reglilla del medio (la parte que se desliza) y el cursor de vidrio con su línea roja.</div>
+      </div>
+      <div class="side">
+        <div class="row chips" id="rOps"></div>
+        <div class="row"><input type="text" id="rA" value="2,5" aria-label="Primer número"><b id="rSym">×</b><input type="text" id="rB" value="3,2" aria-label="Segundo número"><button class="btn pri" id="rGo">Hacerlo en la regla</button></div>
+        <div class="card"><ol class="steps" id="rSteps"></ol><div id="rRes" style="margin-top:6px"></div></div>
+        <div class="card key"><h4>La idea: sumar longitudes</h4>Las escalas no están marcadas en partes iguales: la distancia de 1 a cada número es proporcional a su <b>logaritmo</b>. Como log(a · b) = log a + log b, poner una longitud a continuación de la otra suma logaritmos… y eso es multiplicar. Mirá la escala L de abajo: es lineal y muestra directamente el logaritmo de lo que marca D.</div>
+        <div class="card"><h4>Historia</h4>John Napier publicó los logaritmos en 1614. Edmund Gunter grabó una escala logarítmica en una regla hacia 1620, y William Oughtred tuvo la idea de deslizar dos escalas una contra otra hacia 1622. Ingenieros, arquitectos y estudiantes la usaron hasta los años 70, cuando la desplazaron las calculadoras electrónicas: los astronautas de las misiones Apolo llevaban una.</div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/environments/RoomEnvironment.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const PI=Math.PI,TAU=2*PI,V3=(x,y,z)=>new THREE.Vector3(x,y,z);
+const ease=t=>t<.5?2*t*t:1-(-2*t+2)**2/2;
+const fmtN=(n,d=3)=>{const r=+n.toPrecision(d);return String(r).replace('.',',')};
+
+/* =========================================================
+   Materiales y piezas comunes
+   ========================================================= */
+function woodTexture(){const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');
+  const gr=g.createLinearGradient(0,0,512,0);gr.addColorStop(0,'#5a361c');gr.addColorStop(.5,'#6b4122');gr.addColorStop(1,'#4f2f18');g.fillStyle=gr;g.fillRect(0,0,512,512);
+  for(let i=0;i<140;i++){const y=Math.random()*512,a=.04+Math.random()*.09,w=1+Math.random()*2.5;g.strokeStyle=`rgba(${Math.random()<.5?'30,15,5':'140,90,50'},${a})`;g.lineWidth=w;g.beginPath();
+    for(let x=0;x<=512;x+=16){const yy=y+Math.sin(x/70+i)*6+Math.sin(x/23+i*3)*2;x?g.lineTo(x,yy):g.moveTo(x,yy)}g.stroke()}
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;t.anisotropy=8;return t}
+let WOOD=null;
+const LIN=h=>new THREE.Color(h).convertSRGBToLinear();
+const MAT={
+  brass:()=>new THREE.MeshStandardMaterial({color:LIN('#c99a3a'),metalness:1,roughness:.3,envMapIntensity:.75}),
+  brassDark:()=>new THREE.MeshStandardMaterial({color:LIN('#9a6c22'),metalness:1,roughness:.38,envMapIntensity:.75}),
+  steel:()=>new THREE.MeshStandardMaterial({color:LIN('#aeb5be'),metalness:1,roughness:.26,envMapIntensity:.8}),
+  steelDark:()=>new THREE.MeshStandardMaterial({color:LIN('#6d747e'),metalness:1,roughness:.35}),
+  wood:()=>new THREE.MeshStandardMaterial({map:WOOD||(WOOD=woodTexture()),roughness:.55,metalness:0}),
+  ebony:()=>new THREE.MeshStandardMaterial({color:LIN('#1e1712'),roughness:.4,metalness:0}),
+  ivory:(map)=>new THREE.MeshStandardMaterial({map,color:LIN('#ffffff'),roughness:.45,metalness:0})
+};
+function shadowAll(o){o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true}})}
+const geoCache={};
+function gearGeo(n,ro,rr,th,hole=0){const k=[n,ro,rr,th,hole].join();if(geoCache[k])return geoCache[k];
+  const s=new THREE.Shape(),da=TAU/n;
+  for(let i=0;i<n;i++){const a=i*da,pts=[[rr,a],[ro,a+.22*da],[ro,a+.48*da],[rr,a+.7*da]];pts.forEach(([r,an],j)=>{const x=r*Math.cos(an),y=r*Math.sin(an);i===0&&j===0?s.moveTo(x,y):s.lineTo(x,y)})}
+  s.closePath();if(hole){const h=new THREE.Path();h.absarc(0,0,hole,0,TAU,true);s.holes.push(h)}
+  const g=new THREE.ExtrudeGeometry(s,{depth:th,bevelEnabled:true,bevelThickness:.006,bevelSize:.006,bevelSegments:1,curveSegments:6});g.translate(0,0,-th/2);g.computeVertexNormals();return geoCache[k]=g}
+function gear(n,ro,th,mat,hole=0){const m=new THREE.Mesh(gearGeo(n,ro,ro*.86,th,hole),mat);return m}
+function cyl(rt,rb,h,mat,seg=32){return new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg),mat)}
+function box(w,h,d,mat){return new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat)}
+function lantern(n,r,len,mat){const g=new THREE.Group();for(const z of[-len/2,len/2]){const d=cyl(r*1.15,r*1.15,.025,mat,28);d.rotation.x=PI/2;d.position.z=z;g.add(d)}
+  for(let i=0;i<n;i++){const a=i/n*TAU,p=cyl(.014,.014,len,MAT.steel(),8);p.rotation.x=PI/2;p.position.set(r*Math.cos(a),r*Math.sin(a),0);g.add(p)}return g}
+/* tambor de números: dígito k arriba cuando el grupo gira −k·36° alrededor de z */
+const texCache={};
+function drumTex(kind){if(texCache[kind])return texCache[kind];const c=document.createElement('canvas');c.width=1024;c.height=160;const g=c.getContext('2d');
+  g.fillStyle=kind==='comp'?'#e9dcc0':'#f3ead6';g.fillRect(0,0,1024,160);
+  for(let k=0;k<10;k++){const u=((.5+k/10)%1)*1024,d=kind==='comp'?9-k:k;g.save();g.translate(u,80);g.rotate(PI);g.fillStyle=kind==='comp'?'#7a2b1a':'#1d150c';g.font='bold 118px Georgia,serif';g.textAlign='center';g.textBaseline='middle';g.fillText(String(d),0,6);g.restore();
+    g.strokeStyle='rgba(60,40,20,.25)';g.lineWidth=2;g.beginPath();g.moveTo(u+51.2,0);g.lineTo(u+51.2,160);g.stroke()}
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;return texCache[kind]=t}
+function numberDrum(r,len,kind){const g=new THREE.Group();const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,40,1,true),MAT.ivory(drumTex(kind)));m.rotation.x=PI/2;g.add(m);
+  for(const z of[-len/2,len/2]){const e=cyl(r*1.04,r*1.04,.02,MAT.brassDark(),40);e.rotation.x=PI/2;e.position.z=z;g.add(e)}return g}
+
+/* =========================================================
+   Visor 3D genérico
+   ========================================================= */
+function makeView(canvas,cam,target){
+  const r=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});r.setPixelRatio(Math.min(2,devicePixelRatio||1));
+  r.outputEncoding=THREE.sRGBEncoding;r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=.95;r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;r.physicallyCorrectLights=false;
+  const scene=new THREE.Scene();
+  try{const pm=new THREE.PMREMGenerator(r);scene.environment=pm.fromScene(new THREE.RoomEnvironment(),.04).texture}catch(e){}
+  scene.add(new THREE.HemisphereLight('#fff4e0','#1b2232',.2));
+  const key=new THREE.DirectionalLight('#fff1d6',2.0);key.position.set(4,8,6);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.camera.left=-6;key.shadow.camera.right=6;key.shadow.camera.top=6;key.shadow.camera.bottom=-6;key.shadow.bias=-.0004;key.shadow.radius=4;scene.add(key);
+  const rim=new THREE.DirectionalLight('#9fb4ff',.6);rim.position.set(-6,4,-6);scene.add(rim);
+  const floor=new THREE.Mesh(new THREE.CircleGeometry(16,64),new THREE.ShadowMaterial({opacity:.5}));floor.rotation.x=-PI/2;floor.position.y=-.01;floor.receiveShadow=true;scene.add(floor);
+  const camera=new THREE.PerspectiveCamera(32,1,.05,200);camera.position.set(...cam);
+  const ctl=new THREE.OrbitControls(camera,canvas);ctl.target.set(...target);ctl.enableDamping=true;ctl.dampingFactor=.08;ctl.minDistance=1.2;ctl.maxDistance=22;ctl.maxPolarAngle=PI*.49;
+  const fit=()=>{const w=canvas.clientWidth,h=canvas.clientHeight;if(!w)return;r.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()};
+  new ResizeObserver(fit).observe(canvas);fit();
+  const v={r,scene,camera,ctl,canvas,fly:null};
+  v.flyTo=(pos,tgt,ms=1000)=>{v.fly={p0:camera.position.clone(),t0:ctl.target.clone(),p1:V3(...pos),t1:V3(...tgt),s:performance.now(),ms:reduce?1:ms}};
+  v.update=now=>{if(v.fly){const k=Math.min(1,(now-v.fly.s)/v.fly.ms),e=ease(k);camera.position.lerpVectors(v.fly.p0,v.fly.p1,e);ctl.target.lerpVectors(v.fly.t0,v.fly.t1,e);if(k>=1)v.fly=null}ctl.update();r.render(scene,camera)};
+  return v}
+function onTap(view,fn){let s=null;view.canvas.addEventListener('pointerdown',e=>s=[e.clientX,e.clientY]);
+  view.canvas.addEventListener('pointerup',e=>{if(!s||Math.hypot(e.clientX-s[0],e.clientY-s[1])>6)return;const b=view.canvas.getBoundingClientRect(),ray=new THREE.Raycaster();
+    ray.setFromCamera({x:(e.clientX-b.left)/b.width*2-1,y:-(e.clientY-b.top)/b.height*2+1},view.camera);fn(ray)})}
+/* resaltado de piezas */
+function tagPart(o,id){o.traverse(m=>{if(m.isMesh){m.userData.part=id;m.material=m.material.clone();m.userData.e0=m.material.emissive.getHex()}})}
+function highlight(root,id){root.traverse(m=>{if(!m.isMesh||m.userData.e0===undefined)return;const on=id&&m.userData.part===id;m.material.emissive.setHex(on?0x5a1e0c:m.userData.e0);m.material.emissiveIntensity=on?1:1})}
+function coverMats(list,v){list.forEach(m=>{m.transparent=v<1;m.opacity=v;m.depthWrite=v>.9;m.needsUpdate=true})}
+
+/* =========================================================
+   1 · PASCALINA
+   ========================================================= */
+const PV=makeView($('cvP'),[0,5.7,8.3],[0,.5,-.1]);
+const NC=6,SP=1.08,colX=i=>(2.5-i)*SP;
+const PM=new THREE.Group();PV.scene.add(PM);
+const pCover=[];
+/* caja */
+{const base=box(7.4,.12,3.4,MAT.wood());base.position.set(0,.06,-.1);PM.add(base);
+ for(const[w,d,x,z]of[[7.4,.08,0,1.56],[7.4,.08,0,-1.76],[.08,3.4,-3.66,-.1],[.08,3.4,3.66,-.1]]){const m=MAT.wood();m.map=WOOD;const wl=box(w,1.0,d,m);wl.position.set(x,.6,z);PM.add(wl);pCover.push(m)}
+ const trimM=MAT.brassDark();pCover.push(trimM);for(const[w,d,x,z]of[[7.5,.08,0,1.68],[7.5,.08,0,-1.88],[.08,3.6,-3.71,-.1],[.08,3.6,3.71,-.1]]){const t=box(w,.07,d,trimM);t.position.set(x,1.135,z);PM.add(t)}
+ /* tapa de latón con ventanillas (dos filas: directa y complemento) */
+ const s=new THREE.Shape();s.moveTo(-3.62,-1.52);s.lineTo(3.62,-1.52);s.lineTo(3.62,1.72);s.lineTo(-3.62,1.72);s.closePath();
+ for(let i=0;i<NC;i++)for(const zz of[-.52,-.9]){const h=new THREE.Path(),x=colX(i);h.moveTo(x-.068,-zz-.11);h.lineTo(x+.068,-zz-.11);h.lineTo(x+.068,-zz+.11);h.lineTo(x-.068,-zz+.11);h.closePath();s.holes.push(h)}
+ const tg=new THREE.ExtrudeGeometry(s,{depth:.04,bevelEnabled:false});tg.rotateX(-PI/2);const tm=MAT.brass();pCover.push(tm);const top=new THREE.Mesh(tg,tm);top.position.y=1.13;PM.add(top)}
+/* columnas */
+const PC=[];
+const dialTexP=(()=>{const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');
+  const gr=g.createRadialGradient(256,256,40,256,256,256);gr.addColorStop(0,'#e7c47a');gr.addColorStop(1,'#a97c2c');g.fillStyle=gr;g.beginPath();g.arc(256,256,256,0,TAU);g.fill();
+  g.strokeStyle='rgba(60,35,5,.7)';g.lineWidth=4;g.beginPath();g.arc(256,256,248,0,TAU);g.stroke();g.beginPath();g.arc(256,256,170,0,TAU);g.stroke();
+  for(let k=0;k<10;k++){const a=(18+k*36)*PI/180;g.save();g.translate(256+208*Math.sin(a),256-208*Math.cos(a));g.rotate(a);g.fillStyle='#2b1a05';g.font='bold 62px Georgia,serif';g.textAlign='center';g.textBaseline='middle';g.fillText(String(k),0,2);g.restore();
+    const b=(36+k*36)*PI/180;g.beginPath();g.moveTo(256+172*Math.sin(b),256-172*Math.cos(b));g.lineTo(256+246*Math.sin(b),256-246*Math.cos(b));g.stroke()}
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;return t})();
+for(let i=0;i<NC;i++){const x=colX(i),col={i,v:0,p:0,parts:{}};
+  /* rueda de entrada: placa numerada fija + rueda de rayos */
+  const plate=new THREE.Mesh(new THREE.CircleGeometry(.5,48),new THREE.MeshStandardMaterial({map:dialTexP,metalness:.9,roughness:.35}));plate.rotation.x=-PI/2;plate.position.set(x,1.176,.62);plate.userData.dial=i;PM.add(plate);
+  const wheel=new THREE.Group();wheel.position.set(x,1.2,.62);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(.33,.022,10,48),MAT.steel());ring.rotation.x=PI/2;wheel.add(ring);
+  for(let k=0;k<10;k++){const a=(36+k*36)*PI/180,sp=box(.026,.026,.33,MAT.steel());sp.position.set(.165*Math.sin(a),0,-.165*Math.cos(a));sp.rotation.y=-a;wheel.add(sp)}
+  wheel.add(cyl(.06,.07,.05,MAT.brass()));
+  const stop=box(.05,.06,.14,MAT.steelDark());stop.position.set(x+.08,1.22,.62+.42);PM.add(stop);
+  PM.add(wheel);col.wheel=wheel;
+  /* eje vertical y corona */
+  const axle=cyl(.025,.025,.62,MAT.steel(),12);axle.position.set(x,.88,.62);PM.add(axle);
+  const crown=new THREE.Group();crown.position.set(x,.62,.62);const cd=cyl(.27,.27,.03,MAT.brass(),40);crown.add(cd);
+  for(let k=0;k<10;k++){const a=k/10*TAU,pin=cyl(.018,.018,.1,MAT.steel(),8);pin.position.set(.23*Math.cos(a),-.06,.23*Math.sin(a));crown.add(pin)}
+  PM.add(crown);col.crown=crown;
+  /* eje horizontal (z) con linterna, rueda con pernos y engranaje motor */
+  const shaftY=.42,sh=new THREE.Group();sh.position.set(x,shaftY,0);
+  const rod=cyl(.022,.022,1.9,MAT.steel(),12);rod.rotation.x=PI/2;rod.position.z=-.15;sh.add(rod);
+  const lan=lantern(10,.1,.12,MAT.brass());lan.position.z=.4;sh.add(lan);
+  const rw=gear(30,.3,.04,MAT.brass(),.03);rw.position.z=-.12;sh.add(rw);
+  const pins=[];for(const a of[0,PI]){const p=cyl(.02,.02,.12,MAT.steel(),8);p.rotation.z=PI/2;p.position.set(-.06,.24*Math.sin(a+PI/2),-.12);p.userData.a=a;sh.add(p);pins.push(p)}
+  const g1=gear(10,.23,.05,MAT.brassDark(),.03);g1.position.z=-.72;sh.add(g1);
+  PM.add(sh);col.shaft=sh;
+  /* tambores de resultado (eje z) arriba, bajo las ventanillas */
+  const dr=new THREE.Group();dr.position.set(x,.88,0);
+  const dD=numberDrum(.2,.28,'dir');dD.position.z=-.52;dr.add(dD);const dC=numberDrum(.2,.28,'comp');dC.position.z=-.9;dr.add(dC);
+  const g2=gear(10,.23,.05,MAT.brassDark(),.03);g2.position.z=-.72;dr.add(g2);const dr2=cyl(.02,.02,.7,MAT.steel(),10);dr2.rotation.x=PI/2;dr2.position.z=-.7;dr.add(dr2);
+  PM.add(dr);col.drum=dr;
+  /* soportes */
+  for(const z of[.55,-1.2]){const st=box(.06,.5,.08,MAT.brassDark());st.position.set(x+.36,.4,z);PM.add(st)}
+  /* sautoir: palanca entre esta columna y la siguiente */
+  if(i<NC-1){const sa=new THREE.Group();sa.position.set(x-SP/2,.2,-.12);
+    const pv=cyl(.018,.018,.5,MAT.steelDark(),10);pv.rotation.z=PI/2;sa.add(pv);
+    const arm=new THREE.Group();const plate2=box(.07,.5,.05,MAT.steel());plate2.position.y=.25;arm.add(plate2);const paw=box(.3,.05,.06,MAT.steel());paw.position.set(-.12,.48,0);arm.add(paw);const wgt=box(.12,.1,.08,MAT.steelDark());wgt.position.set(.05,.36,.02);arm.add(wgt);
+    sa.add(arm);PM.add(sa);col.sautoir=arm;col.saG=sa}
+  col.parts={dial:[plate,wheel,stop],axle:[axle,crown,lan],rw:[rw,...pins],drum:[dD,dC],gears:[g1,g2],sautoir:col.saG?[col.saG]:[]};
+  PC.push(col)}
+/* barra de resta */
+const bar=box(6.9,.035,.3,MAT.brass());bar.position.set(0,1.19,-.9);PM.add(bar);
+shadowAll(PM);
+/* partes */
+const PPARTS={dial:['Rueda de entrada','Una rueda de rayos sobre una placa con los números 0 a 9. Se mete un punzón entre los rayos, a la altura del número, y se gira en sentido horario hasta el tope.'],
+ axle:['Corona y linterna','El eje de la rueda baja hasta una corona con pernos, que engrana con una “linterna” (dos discos unidos por varillas) montada en un eje horizontal. Así el giro vertical se convierte en horizontal.'],
+ rw:['Rueda de conteo con pernos','Gira una décima de vuelta por cada unidad. Lleva dos pernos que, al pasar, levantan el sautoir de la columna siguiente.'],
+ sautoir:['Sautoir (el que salta)','Una palanca con peso. Los pernos la levantan mientras la rueda va de 5 a 9; al pasar de 9 a 0 la sueltan, cae por su propio peso y empuja un diente de la rueda de la izquierda: se lleva 1. Como usa la gravedad, un acarreo largo (999 + 1) no necesita más fuerza del piloto… del calculista.'],
+ drum:['Tambores de resultado','Cilindros con dos filas de números: la directa (oscura) y su complemento a 9 (roja). Se leen por las ventanillas de la tapa.'],
+ gears:['Engranajes de transmisión','Pasan el giro del eje de conteo al tambor de resultado, uno a uno.'],
+ bar:['Barra de resta','Una tira de latón que tapa una de las dos filas de ventanillas: en suma se ve la fila directa; en resta, la de complementos.']};
+PC.forEach(c=>{for(const[k,list]of Object.entries(c.parts))list.forEach(o=>tagPart(o,k))});tagPart(bar,'bar');
+$('pParts').innerHTML=Object.entries(PPARTS).map(([k,v])=>`<button class="opt" data-pp="${k}">${v[0]}</button>`).join('');
+let pSel=null;$('pParts').onclick=e=>{const b=e.target.closest('[data-pp]');if(!b)return;pSel=pSel===b.dataset.pp?null:b.dataset.pp;highlight(PM,pSel);
+  document.querySelectorAll('[data-pp]').forEach(x=>x.classList.toggle('on',x.dataset.pp===pSel));$('pPart').innerHTML=pSel?`<b>${PPARTS[pSel][0]}.</b> ${PPARTS[pSel][1]}`:''};
+document.querySelectorAll('[data-pcov]').forEach(b=>b.onclick=()=>{const v=+b.dataset.pcov;coverMats(pCover,v);bar.visible=v>0;
+  document.querySelectorAll('[data-pcov]').forEach(x=>x.classList.toggle('on',x===b))});
+coverMats(pCover,.22);
+/* lógica */
+const PS={q:[],cur:null,sub:false,carryHi:0};
+function pVal(){return PC.reduce((s,c,i)=>s+c.v*10**i,0)}
+function pShow(){const v=pVal(),s=String(v).padStart(6,'0'),comp=String(999999-v).padStart(6,'0');$('pReg').textContent=PS.sub?comp:s;$('pRegL').textContent=PS.sub?'Resultado (fila de complementos)':'Resultado (fila directa)'}
+function pAddCol(i,n){if(i>=NC)return;PS.q.push({i,n})}
+function pAddNumber(n){n=Math.max(0,Math.floor(n));const d=String(n).split('').reverse();d.forEach((ch,i)=>{if(+ch>0)pAddCol(i,+ch)})}
+function pStep(now){
+  if(!PS.cur&&PS.q.length){const it=PS.q[0];PS.cur={i:it.i,s:now,p0:PC[it.i].p,carry:!!it.carry};it.n--;if(it.n<=0)PS.q.shift()}
+  if(PS.cur){const c=PC[PS.cur.i],dur=reduce?1:(PS.cur.carry?260:190),k=Math.min(1,(now-PS.cur.s)/dur);c.p=PS.cur.p0+ease(k);
+    if(k>=1){c.p=PS.cur.p0+1;const wrap=c.v===9;c.v=(c.v+1)%10;const i=PS.cur.i;PS.cur=null;if(wrap&&i+1<NC){PS.q.unshift({i:i+1,n:1,carry:true});PS.carryHi=now}pShow()}}
+  PC.forEach((c,i)=>{const a=c.p*36*PI/180;c.drum.rotation.z=-a;c.shaft.rotation.z=a;c.crown.rotation.y=-a;c.wheel.rotation.y=-a;
+    if(c.sautoir){const ph=((c.p%10)+10)%10,lift=Math.max(0,Math.min(1,(ph-4.6)/4.4));c.sautoir.rotation.x=-lift*.55}});
+}
+$('pAdd').onclick=()=>{const n=parseInt(($('pIn').value||'').replace(/\D/g,''),10);if(!isNaN(n)){pAddNumber(n);pMsg(`Sumando ${n}: cada rueda gira tantos lugares como su cifra, empezando por las unidades. Fijate el sautoir cuando una rueda pasa de 9 a 0.`)}};
+$('pZero').onclick=()=>{PS.q=[];PS.cur=null;PC.forEach(c=>{c.v=0;c.p=Math.round(c.p/10)*10});pShow();pMsg('Máquina en cero. (Pascal la ponía en cero girando las ruedas hasta que todos los tambores mostraran 0.)')};
+function setMode(sub){PS.sub=sub;$('pMode').classList.toggle('on',sub);bar.userData.z1=sub?-.52:-.9;pShow()}
+$('pMode').onclick=()=>{setMode(!PS.sub);pMsg(PS.sub?'Modo resta: la barra tapa la fila directa y deja ver los complementos a 9 (en rojo). Si la fila directa muestra 000052, la de complementos muestra 999947.':'Modo suma: la barra tapa los complementos y se ve el resultado directo.')};
+$('pEx1').onclick=()=>{PS.q=[];PS.cur=null;setMode(false);PC.forEach((c,i)=>{const d=i<3?9:0;c.v=d;c.p=Math.round(c.p/10)*10+d});pShow();
+  setTimeout(()=>pAddCol(0,1),500);pMsg('La máquina muestra 999. Ahora sumamos 1 en las unidades: la rueda pasa de 9 a 0, su sautoir cae y empuja a las decenas, que también pasan de 9 a 0… y así en cadena hasta las centenas. Resultado: 1000.');
+  PV.flyTo([2.6,2.4,3.0],[1.3,.6,-.2])};
+$('pEx2').onclick=()=>{PS.q=[];PS.cur=null;setMode(true);const a=52,b=17,start=999999-a;PC.forEach((c,i)=>{const d=Math.floor(start/10**i)%10;c.v=d;c.p=Math.round(c.p/10)*10+d});pShow();
+  setTimeout(()=>pAddNumber(b),700);pMsg(`Las ruedas solo giran para un lado, así que Pascal restaba con complementos. 1) En modo resta se escribe ${a} de forma que aparezca en la fila roja (la directa queda en ${999999-a}). 2) Se <b>suma</b> ${b} con las ruedas, como siempre. 3) La fila roja muestra ${a} − ${b} = ${a-b}.`)};
+function pMsg(h){$('pMsg').innerHTML=h}
+pMsg('Esta Pascalina tiene 6 ruedas: unidades a la derecha. Sumá un número o tocá directamente un número sobre una rueda (como si metieras el punzón ahí y giraras hasta el tope).');
+onTap(PV,ray=>{const hits=ray.intersectObjects(PM.children,true);const h=hits.find(x=>x.object.userData.dial!==undefined);if(!h)return;const i=h.object.userData.dial,c=PC[i];
+  const lp=h.point.clone().sub(V3(colX(i),0,.62)),ang=(Math.atan2(lp.x,-lp.z)*180/PI+360)%360,d=Math.round((ang-18)/36+10)%10;if(d>0){pAddCol(i,d);pMsg(`Sumaste ${d} en la rueda de las ${['unidades','decenas','centenas','unidades de mil','decenas de mil','centenas de mil'][i]}.`)}});
+$('pFocus').onclick=()=>{coverMats(pCover,0);bar.visible=false;document.querySelectorAll('[data-pcov]').forEach(x=>x.classList.toggle('on',x.dataset.pcov==='0'));PV.flyTo([colX(0)+1.6,1.4,1.9],[colX(0)-.55,.45,-.2]);pSel='sautoir';highlight(PM,'sautoir');$('pPart').innerHTML=`<b>${PPARTS.sautoir[0]}.</b> ${PPARTS.sautoir[1]}`;document.querySelectorAll('[data-pp]').forEach(x=>x.classList.toggle('on',x.dataset.pp==='sautoir'))};
+$('pFull').onclick=()=>PV.flyTo([0,5.7,8.3],[0,.5,-.1]);
+bar.userData.z1=-.9;pShow();
+
+/* =========================================================
+   2 · CALCULADORA DE LEIBNIZ
+   ========================================================= */
+const LV=makeView($('cvL'),[1.3,6.1,9.0],[-.2,.5,0]);
+const NA=8,NO=4,SPL=.82,accX=c=>(3.2-c)*SPL;
+const LM=new THREE.Group();LV.scene.add(LM);const lCover=[];
+/* caja fija */
+{const base=box(8.2,.12,3.7,MAT.wood());base.position.set(-.3,.06,0);LM.add(base);
+ for(const[w,d,x,z]of[[8.2,.08,-.3,-1.82],[.08,3.7,-4.36,0],[.08,3.7,3.76,0]]){const m=MAT.wood();const wl=box(w,1.0,d,m);wl.position.set(x,.6,z);LM.add(wl);lCover.push(m)}
+ const rails=[box(8.1,.05,.06,MAT.steel()),box(8.1,.05,.06,MAT.steel())];rails[0].position.set(-.3,.22,.25);rails[1].position.set(-.3,.22,1.7);rails.forEach(r=>LM.add(r));
+ const s=new THREE.Shape();s.moveTo(-4.3,.2);s.lineTo(3.7,.2);s.lineTo(3.7,1.78);s.lineTo(-4.3,1.78);s.closePath();
+ for(let c=0;c<NA;c++){const h=new THREE.Path(),x=accX(c)+.33;h.moveTo(x-.068,.91);h.lineTo(x+.068,.91);h.lineTo(x+.068,1.13);h.lineTo(x-.068,1.13);h.closePath();s.holes.push(h)}
+ const tg=new THREE.ExtrudeGeometry(s,{depth:.04,bevelEnabled:false});tg.rotateX(-PI/2);const tm=MAT.brass();lCover.push(tm);const top=new THREE.Mesh(tg,tm);top.position.y=1.12;LM.add(top)}
+/* acumulador: tambores fijos atrás */
+const AC=[];
+for(let c=0;c<NA;c++){const x=accX(c)+.33,g=new THREE.Group();g.position.set(x,.9,-1.02);const d=numberDrum(.2,.3,'dir');g.add(d);const gg=gear(10,.15,.05,MAT.brassDark(),.02);gg.position.z=.3;g.add(gg);
+  const ax=cyl(.02,.02,.75,MAT.steel(),10);ax.rotation.x=PI/2;ax.position.z=.12;g.add(ax);LM.add(g);AC.push({g,v:0,p:0,parts:[d,gg]});
+  const st=box(.05,.55,.06,MAT.brassDark());st.position.set(x+.3,.55,-1.4);LM.add(st)}
+/* carro móvil */
+const CAR=new THREE.Group();LM.add(CAR);
+const OC=[];const slotTex=(()=>{const c=document.createElement('canvas');c.width=96;c.height=512;const g=c.getContext('2d');g.fillStyle='#d4a94e';g.fillRect(0,0,96,512);
+  g.fillStyle='#2b1a05';g.font='bold 40px Georgia,serif';g.textAlign='center';g.textBaseline='middle';for(let d=0;d<10;d++){const z=(9.5-d)*.1;g.fillText(String(d),48,z/1.0*512)}const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;return t})();
+{const cs=new THREE.Shape();cs.moveTo(-.34,-1.72);cs.lineTo(3.32,-1.72);cs.lineTo(3.32,-.18);cs.lineTo(-.34,-.18);cs.closePath();
+ for(let j=0;j<NO;j++){const x=accX(j)+.33,h=new THREE.Path();h.moveTo(x-.035,-1.36);h.lineTo(x+.035,-1.36);h.lineTo(x+.035,-.34);h.lineTo(x-.035,-.34);h.closePath();cs.holes.push(h)}
+ const g=new THREE.ExtrudeGeometry(cs,{depth:.04,bevelEnabled:false});g.rotateX(-PI/2);const m=MAT.brass();lCover.push(m);const cp=new THREE.Mesh(g,m);cp.position.set(0,1.12,0);CAR.add(cp)}
+const crankG=new THREE.Group();
+for(let j=0;j<NO;j++){const x=accX(j),o={j,d:0,dp:0,ang:0,gp:0};
+  /* tambor escalonado */
+  const drum=new THREE.Group();drum.position.set(x,.55,.85);
+  const core=cyl(.19,.19,1.0,MAT.steel(),40);core.rotation.x=PI/2;drum.add(core);
+  for(let k=1;k<=9;k++){const L=k*.1,rib=box(.05,.07,L,MAT.brass());const a=PI/2-(k-1)*TAU/20;rib.position.set(.215*Math.cos(a),.215*Math.sin(a),-.5+L/2);rib.rotation.z=a;drum.add(rib)}
+  const bev=gear(16,.22,.04,MAT.brassDark(),.02);bev.position.z=.53;drum.add(bev);
+  CAR.add(drum);o.drum=drum;
+  /* eje cuadrado y engranaje contador deslizante */
+  const sq=box(.05,.05,2.1,MAT.steelDark());sq.position.set(x+.33,.62,.32);CAR.add(sq);
+  const cg=new THREE.Group();cg.position.set(x+.33,.62,0);const cgear=gear(10,.13,.06,MAT.brass(),0);cg.add(cgear);const hub=cyl(.04,.04,.1,MAT.brass(),16);hub.rotation.x=PI/2;cg.add(hub);
+  CAR.add(cg);o.cg=cg;o.cgear=cgear;
+  /* el engranaje de salida engrana con el tambor del acumulador; lo dibujamos al costado */
+  const out=new THREE.Group();out.position.set(x+.33,.62,-.72);const og=gear(10,.13,.05,MAT.brassDark(),.02);out.add(og);CAR.add(out);o.out=out;
+  /* perilla y escala grabada */
+  const knob=new THREE.Group();const kb=cyl(.07,.08,.08,MAT.brass(),24);kb.position.y=.04;knob.add(kb);const kp=box(.025,.04,.16,MAT.steelDark());kp.position.set(0,.09,0);knob.add(kp);const kst=cyl(.02,.02,.56,MAT.steel(),8);kst.position.y=-.27;knob.add(kst);
+  knob.position.set(x+.33,1.16,0);CAR.add(knob);o.knob=knob;
+  const sc=new THREE.Mesh(new THREE.PlaneGeometry(.16,1.0),new THREE.MeshStandardMaterial({map:slotTex,metalness:.9,roughness:.35}));sc.rotation.x=-PI/2;sc.position.set(x+.16,1.165,.85);CAR.add(sc);
+  o.parts={drum:[drum],cg:[cg,sq],knob:[knob,sc],out:[out]};
+  OC.push(o)}
+/* eje principal y manivela */
+const mainSh=cyl(.03,.03,4.2,MAT.steel(),12);mainSh.rotation.z=PI/2;mainSh.position.set(accX(1.5),.25,1.43);CAR.add(mainSh);
+const mainPins=[];for(let j=0;j<NO;j++){const g=gear(12,.12,.05,MAT.brassDark(),.02);g.rotation.y=PI/2;g.position.set(accX(j),.25,1.43);CAR.add(g);mainPins.push(g)}
+const crank=new THREE.Group();crank.position.set(accX(0)+.95,.25,1.43);const cArm=box(.05,.6,.08,MAT.steel());cArm.position.y=.3;crank.add(cArm);
+const cHandle=cyl(.06,.06,.3,MAT.ebony(),16);cHandle.rotation.z=PI/2;cHandle.position.set(.16,.58,0);crank.add(cHandle);const cHub=cyl(.07,.07,.08,MAT.brass(),20);cHub.rotation.z=PI/2;crank.add(cHub);
+CAR.add(crank);
+shadowAll(LM);
+const LPARTS={drum:['Tambor escalonado','La gran idea de Leibniz: un cilindro con nueve dientes de largos crecientes (1, 2, 3… 9). En cada vuelta de la manivela da una vuelta completa.'],
+ cg:['Engranaje contador','Un engranaje de 10 dientes que se desliza a lo largo del tambor por un eje cuadrado. Según dónde esté, lo tocan 0, 1, 2… o 9 dientes del tambor: gira esa cantidad de décimas de vuelta.'],
+ knob:['Perilla de ajuste','Al ponerla en un número, corre el engranaje contador sobre el tambor. Así se “escribe” cada cifra del número a sumar o multiplicar.'],
+ out:['Transmisión al acumulador','Lleva el giro del engranaje contador hasta el tambor de resultado que tiene enfrente.'],
+ crank:['Manivela','Una vuelta = sumar una vez el número de las perillas. Para restar se gira al revés.'],
+ acc:['Acumulador','Tambores numerados que guardan el resultado y se leen por las ventanillas. Está fijo: lo que se mueve es el carro.'],
+ car:['Carro móvil','Toda la parte delantera se corre un lugar a la izquierda: desde ahí cada vuelta suma el número multiplicado por 10. Es el paso de la multiplicación “en escalera” de la escuela.']};
+OC.forEach(o=>{for(const[k,l]of Object.entries(o.parts))l.forEach(x=>tagPart(x,k))});tagPart(crank,'crank');tagPart(mainSh,'crank');mainPins.forEach(g=>tagPart(g,'crank'));AC.forEach(a=>a.parts.forEach(x=>tagPart(x,'acc')));
+CAR.children.forEach(o=>{if(o.isMesh&&o.userData.part===undefined)tagPart(o,'car')});{const cpM=CAR.children.find(o=>o.isMesh&&o.geometry.type==='ExtrudeGeometry');if(cpM){const i=lCover.indexOf(lCover.find(m=>!m.userData||true));lCover.push(cpM.material)}}
+$('lParts').innerHTML=Object.entries(LPARTS).map(([k,v])=>`<button class="opt" data-lp="${k}">${v[0]}</button>`).join('');
+let lSel=null;$('lParts').onclick=e=>{const b=e.target.closest('[data-lp]');if(!b)return;lSel=lSel===b.dataset.lp?null:b.dataset.lp;highlight(LM,lSel);
+  document.querySelectorAll('[data-lp]').forEach(x=>x.classList.toggle('on',x.dataset.lp===lSel));$('lPart').innerHTML=lSel?`<b>${LPARTS[lSel][0]}.</b> ${LPARTS[lSel][1]}`:''};
+document.querySelectorAll('[data-lcov]').forEach(b=>b.onclick=()=>{coverMats(lCover,+b.dataset.lcov);document.querySelectorAll('[data-lcov]').forEach(x=>x.classList.toggle('on',x===b))});
+coverMats(lCover,.22);
+/* lógica */
+const LS={acc:0,shift:0,shiftP:0,turns:0,busy:false,crank:null,queue:[],auto:null};
+const posZ=d=>.35+(9.5-d)*.1;
+function lOperand(){return OC.reduce((s,o,j)=>s+o.d*10**j,0)}
+function lShow(){$('lAcc').textContent=String(((LS.acc%1e8)+1e8)%1e8).padStart(8,'0');$('lOp').textContent=String(lOperand()).padStart(4,'0');
+  $('lShift').textContent=`Carro en posición ${LS.shift} (×${10**LS.shift})`;OC.forEach(o=>{const el=$('kn'+o.j);if(el)el.textContent=o.d})}
+$('lKnobs').innerHTML=[3,2,1,0].map(j=>`<span class="row" style="gap:2px"><button class="opt" data-kd="${j}" data-s="-1" aria-label="bajar">−</button><b id="kn${j}" style="min-width:18px;text-align:center;font-size:18px">0</b><button class="opt" data-kd="${j}" data-s="1" aria-label="subir">+</button></span>`).join('');
+$('lKnobs').onclick=e=>{const b=e.target.closest('[data-kd]');if(!b||LS.busy)return;const o=OC[+b.dataset.kd];o.d=Math.max(0,Math.min(9,o.d+ +b.dataset.s));lShow();lMsg(`La perilla corrió el engranaje contador: ahora lo van a tocar <b>${o.d}</b> diente${o.d===1?'':'s'} del tambor escalonado en cada vuelta.`)};
+function lMsg(h){$('lMsg').innerHTML=h}
+function accSet(v){LS.acc=v;for(let c=0;c<NA;c++)AC[c].v=Math.floor(((v%1e8)+1e8)%1e8/10**c)%10}
+function crankTurn(dir,done){if(LS.busy)return;LS.busy=true;LS.crank={dir,s:performance.now(),done,applied:OC.map(()=>0)};}
+function lUpdate(now){
+  /* carro */
+  const tx=-LS.shift*SPL;LS.shiftP+=(tx-LS.shiftP)*(reduce?1:.12);CAR.position.x=LS.shiftP;
+  OC.forEach(o=>{o.dp+=(o.d-o.dp)*(reduce?1:.15);const z=posZ(o.dp);o.cg.position.z=z;o.knob.position.z=z});
+  if(LS.crank){const C=LS.crank,dur=reduce?1:1500,k=Math.min(1,(now-C.s)/dur),ang=ease(k)*TAU*C.dir;crank.rotation.x=-ang;mainPins.forEach(g=>g.rotation.z=-ang);
+    OC.forEach((o,j)=>{o.drum.rotation.z=-ang;const passes=Math.max(0,Math.min(o.d,(Math.abs(ang)/TAU*20-1)));const n=Math.floor(passes+1e-9);
+      o.cgear.rotation.z=o.gp+C.dir*passes*TAU/10;o.out.rotation.z=-(o.gp+C.dir*passes*TAU/10);
+      while(C.applied[j]<n){C.applied[j]++;accSet(LS.acc+C.dir*10**(j+LS.shift));lShow()}});
+    if(k>=1){OC.forEach((o,j)=>{while(C.applied[j]<o.d){C.applied[j]++;accSet(LS.acc+C.dir*10**(j+LS.shift))}o.gp+=C.dir*o.d*TAU/10;o.drum.rotation.z=0});crank.rotation.x=0;LS.crank=null;LS.busy=false;LS.turns+=C.dir;lShow();C.done&&C.done()}}
+  AC.forEach(a=>{let tgt=a.v,diff=((tgt-a.p)%10+15)%10-5;a.p+=diff*(reduce?1:.25);a.g.rotation.z=-a.p*36*PI/180});
+  if(LS.auto)LS.auto(now)}
+$('lCrank').onclick=()=>crankTurn(1,()=>lMsg(`Una vuelta: se sumó ${lOperand()}×${10**LS.shift} = ${lOperand()*10**LS.shift}. Cada tambor escalonado hizo girar su engranaje contador tantos dientes como su perilla.`));
+$('lBack').onclick=()=>crankTurn(-1,()=>lMsg(`Vuelta al revés: se restó ${lOperand()*10**LS.shift}.`));
+$('lShL').onclick=()=>{if(LS.busy||LS.shift>=NA-NO)return;LS.shift++;lShow();lMsg('El carro se corrió un lugar a la izquierda: ahora la perilla de las unidades queda frente a las decenas del acumulador.')};
+$('lShR').onclick=()=>{if(LS.busy||LS.shift<=0)return;LS.shift--;lShow()};
+$('lClr').onclick=()=>{if(LS.busy)return;LS.auto=null;accSet(0);LS.shift=0;lShow();lMsg('Acumulador en cero y carro en su lugar.')};
+function setOperand(n){String(n).padStart(4,'0').slice(-4).split('').reverse().forEach((ch,j)=>OC[j].d=+ch);lShow()}
+$('lMul').onclick=()=>{if(LS.busy)return;const a=Math.min(9999,parseInt(($('lA').value||'0').replace(/\D/g,''),10)||0),b=Math.min(9999,parseInt(($('lB').value||'0').replace(/\D/g,''),10)||0);
+  setOperand(a);accSet(0);LS.shift=0;lShow();const digs=String(b).split('').reverse().map(Number).slice(0,NA-NO+1);let pos=0,left=digs[0]||0,wait=performance.now()+700;
+  const steps=digs.map((d,i)=>`<li id="ls${i}">${d} vuelta${d===1?'':'s'} con el carro en ×${10**i}</li>`).join('');
+  lMsg(`<b>${a} × ${b}</b>: se escribe ${a} en las perillas y se gira la manivela tantas veces como cada cifra de ${b}, corriendo el carro entre cifra y cifra.<ol class="steps">${steps}</ol>`);
+  LS.auto=now=>{if(LS.busy||now<wait)return;document.querySelectorAll('[id^=ls]').forEach(li=>li.classList.toggle('now',li.id==='ls'+pos));
+    if(left>0){left--;crankTurn(1,()=>{wait=performance.now()+250})}
+    else if(pos<digs.length-1){pos++;left=digs[pos];LS.shift++;lShow();wait=performance.now()+800}
+    else{LS.auto=null;lMsg(`<b>${a} × ${b} = ${LS.acc}</b> ✓ Con ${digs.reduce((s,d)=>s+d,0)} vueltas de manivela y ${digs.length-1} corrimiento${digs.length===2?'':'s'} del carro, en vez de sumar ${a} un total de ${b} veces.`)}}};
+$('lFocus').onclick=()=>{coverMats(lCover,0);document.querySelectorAll('[data-lcov]').forEach(x=>x.classList.toggle('on',x.dataset.lcov==='0'));const x=accX(0)+LS.shiftP;LV.flyTo([x+1.7,1.6,2.6],[x+.1,.6,.8]);
+  lSel='drum';highlight(LM,'drum');$('lPart').innerHTML=`<b>${LPARTS.drum[0]}.</b> ${LPARTS.drum[1]}`;document.querySelectorAll('[data-lp]').forEach(b=>b.classList.toggle('on',b.dataset.lp==='drum'))};
+$('lFull').onclick=()=>LV.flyTo([1.3,6.1,9.0],[-.2,.5,0]);
+setOperand(237);lShow();lMsg('Ajustá las perillas (unidades a la derecha) y girá la manivela: cada vuelta suma el número de las perillas al acumulador. O probá la multiplicación paso a paso.');
+
+/* =========================================================
+   3 · REGLA DE CÁLCULO
+   ========================================================= */
+const RL=1000,X0=100,lg=Math.log10;
+const R={dx:0,cx:X0+RL*lg(2),op:'mul',anim:null};
+const svR=$('svR'),svZ=$('svZ');
+function ticks(f,ranges,y0,dir,hs,labelFn,col='#1b1b1b'){let p='',t='';
+  for(const[a,b,st]of ranges){for(let v=a;v<=b+1e-9;v+=st){const vv=Math.round(v*1e6)/1e6,x=f(vv);const h=hs(vv);p+=`M${x.toFixed(2)} ${y0}v${dir*h}`;const L=labelFn(vv);if(L)t+=`<text x="${x.toFixed(2)}" y="${y0+dir*(h+(dir>0?9:4))}" text-anchor="middle" font-size="${L[1]}" fill="${L[2]||col}" font-family="Georgia,serif" ${L[3]?'font-weight="700"':''}>${L[0]}</text>`}}
+  return`<path d="${p}" stroke="${col}" stroke-width=".8" fill="none"/>${t}`}
+const isInt=v=>Math.abs(v-Math.round(v))<1e-6,isMul=(v,m)=>Math.abs(v/m-Math.round(v/m))<1e-6;
+const fCD=v=>X0+RL*lg(v),fAB=v=>X0+RL*lg(v)/2,fL=v=>X0+RL*v;
+const rCD=[[1,2,.01],[2.02,4,.02],[4.05,10,.05]],rAB=[[1,2,.02],[2.05,5,.05],[5.1,10,.1],[10.2,20,.2],[20.5,50,.5],[51,100,1]];
+const hCD=v=>isInt(v)?17:isMul(v,.5)?12:isMul(v,.1)?9:5,lCD=v=>isInt(v)?[String(v===10?1:v),13,null,1]:(v<2&&isMul(v,.1))?[String(Math.round((v-1)*10)),8]:null;
+const hAB=v=>{const d=v>=10?10:1,u=v/d;return isInt(u)?15:isMul(u,.5)?10:isMul(u,.1)?7:4},lAB=v=>{const d=v>=10?10:1,u=v/d;return isInt(u)&&(u<=9||v===100)?[String(v===100?100:v>=10?v:v),11,null,1]:null};
+const hLs=v=>isMul(v,.1)?14:isMul(v,.05)?10:6,lLs=v=>isMul(v,.1)?[v===0?'0':v===1?'1':String(Math.round(v*10)),10,null,1]:null;
+const PIt=(f,y0,dir)=>`<path d="M${f(Math.PI).toFixed(2)} ${y0}v${dir*18}" stroke="#c62828" stroke-width="1.1"/><text x="${f(Math.PI).toFixed(2)}" y="${y0+dir*30}" text-anchor="middle" font-size="12" fill="#c62828" font-family="Georgia,serif" font-style="italic">π</text>`;
+function buildRule(){
+  const stA=ticks(fAB,rAB,100,-1,hAB,lAB)+PIt(fAB,100,-1);
+  const scB=ticks(fAB,rAB,103,1,hAB,lAB)+PIt(fAB,103,1),scC=ticks(fCD,rCD,197,-1,hCD,lCD)+PIt(fCD,197,-1);
+  const stD=ticks(fCD,rCD,200,1,hCD,lCD)+PIt(fCD,200,1),stL=ticks(fL,[[0,1,.005]],280,-1,hLs,lLs,'#3a3a3a');
+  const scaleTag=(y,a,b)=>`<text x="${X0-38}" y="${y}" font-size="15" font-family="Georgia,serif" font-weight="700" fill="#2a2a2a" text-anchor="middle">${a}</text><text x="${X0+RL+42}" y="${y}" font-size="12" font-family="Georgia,serif" fill="#555" text-anchor="middle" font-style="italic">${b}</text>`;
+  svR.innerHTML=`<defs>
+   <linearGradient id="cel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbf8ef"/><stop offset=".5" stop-color="#f3eee0"/><stop offset="1" stop-color="#e7e0cc"/></linearGradient>
+   <linearGradient id="met" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7d838c"/><stop offset=".35" stop-color="#e4e8ee"/><stop offset=".6" stop-color="#9aa1aa"/><stop offset="1" stop-color="#5f656e"/></linearGradient>
+   <linearGradient id="gl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".28"/><stop offset=".45" stop-color="#ffffff" stop-opacity=".06"/><stop offset="1" stop-color="#bcd" stop-opacity=".12"/></linearGradient>
+   <linearGradient id="slideEdge" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".25"/><stop offset=".08" stop-color="#000" stop-opacity="0"/><stop offset=".92" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient>
+   <clipPath id="bodyClip"><rect x="32" y="0" width="1136" height="300"/></clipPath><filter id="sh" x="-5%" y="-20%" width="110%" height="150%"><feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#000" flood-opacity=".55"/></filter>
+  </defs>
+  <g id="rule">
+   <g filter="url(#sh)"><rect x="10" y="20" width="1180" height="262" rx="8" fill="url(#cel)"/></g>
+   <rect x="10" y="100" width="1180" height="100" fill="#cfc7b2"/>
+   ${scaleTag(78,'A','x²')}${stA}
+   ${scaleTag(262,'L','log x')}${scaleTag(232,'D','x')}${stD}${stL}
+   <rect x="10" y="20" width="22" height="262" rx="6" fill="url(#met)"/><rect x="1168" y="20" width="22" height="262" rx="6" fill="url(#met)"/>
+   <g clip-path="url(#bodyClip)"><g id="slide" style="cursor:grab"><rect x="10" y="101" width="1180" height="98" fill="url(#cel)"/><rect x="10" y="101" width="1180" height="98" fill="url(#slideEdge)"/>
+     ${scaleTag(130,'B','x²')}${scaleTag(176,'C','x')}${scB}${scC}<rect x="10" y="101" width="1180" height="98" fill="transparent" id="slideHit"/></g></g>
+   <g id="cur" style="cursor:ew-resize"><rect x="-34" y="8" width="68" height="286" rx="6" fill="url(#gl)" stroke="#9fb0c8" stroke-opacity=".7"/><rect x="-38" y="6" width="76" height="16" rx="5" fill="url(#met)"/><rect x="-38" y="280" width="76" height="16" rx="5" fill="url(#met)"/>
+     <line x1="0" y1="22" x2="0" y2="280" stroke="#d32f2f" stroke-width="1.2"/><rect x="-34" y="8" width="68" height="286" fill="transparent" id="curHit"/></g>
+  </g>`;
+  svZ.innerHTML=`<use href="#rule"/>`;applyR()}
+function applyR(){const s=$('slide'),c=$('cur');s.setAttribute('transform',`translate(${R.dx.toFixed(2)} 0)`);c.setAttribute('transform',`translate(${R.cx.toFixed(2)} 0)`);
+  svZ.setAttribute('viewBox',`${(R.cx-110).toFixed(2)} 122 220 110`);
+  const u=(R.cx-X0)/RL,uc=(R.cx-X0-R.dx)/RL,inR=u>=-1e-6&&u<=1+1e-6,inC=uc>=-1e-6&&uc<=1+1e-6,f=v=>fmtN(v,3);
+  const cells=[['D',inR?f(10**u):'—'],['C',inC?f(10**uc):'—'],['A',inR?f(10**(2*u)):'—'],['B',inC?f(10**(2*uc)):'—'],['L',inR?fmtN(u,3):'—']];
+  $('rRead').innerHTML=cells.map(([k,v])=>`<div><b>${k}</b><span>${v}</span></div>`).join('')}
+function toX(e){const p=svR.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svR.getScreenCTM().inverse()).x}
+let rd=null;
+svR.addEventListener('pointerdown',e=>{const id=e.target.id||(e.target.closest('#cur')?'curHit':e.target.closest('#slide')?'slideHit':'');if(id!=='curHit'&&id!=='slideHit')return;
+  rd={k:id==='curHit'?'c':'s',x:toX(e),v:id==='curHit'?R.cx:R.dx};svR.setPointerCapture(e.pointerId);R.anim=null;e.preventDefault()});
+svR.addEventListener('pointermove',e=>{if(!rd)return;const d=toX(e)-rd.x;if(rd.k==='c')R.cx=Math.max(40,Math.min(1160,rd.v+d));else R.dx=Math.max(-RL,Math.min(RL,rd.v+d));applyR()});
+const rEnd=()=>rd=null;svR.addEventListener('pointerup',rEnd);svR.addEventListener('pointercancel',rEnd);
+const OPS={mul:['Multiplicar','×'],div:['Dividir','÷'],sq:['Cuadrado','²'],sqrt:['Raíz cuadrada','√']};
+$('rOps').innerHTML=Object.entries(OPS).map(([k,v])=>`<button class="opt${k==='mul'?' on':''}" data-op="${k}">${v[0]}</button>`).join('');
+$('rOps').onclick=e=>{const b=e.target.closest('[data-op]');if(!b)return;R.op=b.dataset.op;document.querySelectorAll('[data-op]').forEach(x=>x.classList.toggle('on',x===b));
+  $('rSym').textContent=OPS[R.op][1];$('rB').style.display=(R.op==='sq'||R.op==='sqrt')?'none':'';$('rA').value=R.op==='sqrt'?'20':R.op==='sq'?'3,5':R.op==='div'?'8,4':'2,5';$('rB').value=R.op==='div'?'2,4':'3,2';$('rSteps').innerHTML='';$('rRes').innerHTML=''};
+const num=s=>parseFloat(String(s).replace(',','.'));
+function plan(){const a=num($('rA').value),b=num($('rB').value),op=R.op,P=[];
+  const norm=x=>{let e=0;while(x>=10){x/=10;e++}while(x<1){x*=10;e--}return[x,e]};
+  if(!(a>0)||(op!=='sq'&&op!=='sqrt'&&!(b>0)))return null;
+  if(op==='mul'){const[am,ae]=norm(a),[bm,be]=norm(b),over=lg(am)+lg(bm)>1,dx=RL*(lg(am)-(over?1:0));
+    P.push([`Corré la reglilla hasta que su <b>${over?'10':'1'}</b> de la escala C quede sobre <b>${fmtN(am,4)}</b> en D.${over?' (Se usa el 10 del final porque el resultado no entraría a la derecha.)':''}`,dx,X0+dx+(over?RL:0)]);
+    P.push([`Llevá el cursor hasta <b>${fmtN(bm,4)}</b> en la escala C.`,dx,X0+dx+RL*lg(bm)]);
+    const read=am*bm/(over?10:1);P.push([`Leé en D, bajo la línea roja: <b>${fmtN(read,3)}</b>. La regla no da la coma: se ubica estimando (${fmtN(a,3)} × ${fmtN(b,3)} ≈ ${fmtN(a*b,2)}).`,dx,X0+dx+RL*lg(bm)]);
+    return{P,res:a*b,read}}
+  if(op==='div'){const[am]=norm(a),[bm]=norm(b),dx=RL*(lg(am)-lg(bm)),under=dx<0;
+    P.push([`Poné el cursor sobre <b>${fmtN(am,4)}</b> en D.`,R.dx,X0+RL*lg(am)]);
+    P.push([`Corré la reglilla hasta que <b>${fmtN(bm,4)}</b> de C quede bajo la línea roja.`,dx,X0+RL*lg(am)]);
+    const cx=X0+dx+(under?RL:0),read=am/bm*(under?10:1);P.push([`Llevá el cursor al <b>${under?'10':'1'}</b> de C y leé en D: <b>${fmtN(read,3)}</b>. Coma por estimación: ${fmtN(a,3)} ÷ ${fmtN(b,3)} ≈ ${fmtN(a/b,3)}.`,dx,cx]);
+    return{P,res:a/b,read}}
+  if(op==='sq'){const[am]=norm(a);P.push([`Poné el cursor sobre <b>${fmtN(am,4)}</b> en D.`,R.dx,X0+RL*lg(am)]);P.push([`Leé arriba, en la escala A (que tiene dos décadas en el mismo largo): <b>${fmtN(am*am,3)}</b>.`,R.dx,X0+RL*lg(am)]);return{P,res:a*a,read:am*am}}
+  if(op==='sqrt'){let m=a,e=0;while(m>=100){m/=100;e++}while(m<1){m*=100;e--}P.push([`Buscá <b>${fmtN(m,4)}</b> en la escala A (primera mitad del 1 al 10, segunda del 10 al 100) y poné ahí el cursor.`,R.dx,X0+RL*lg(m)/2]);
+    P.push([`Leé abajo, en D: <b>${fmtN(Math.sqrt(m),3)}</b>.`,R.dx,X0+RL*lg(m)/2]);return{P,res:Math.sqrt(a),read:Math.sqrt(m)}}}
+$('rGo').onclick=()=>{const pl=plan();if(!pl){$('rRes').textContent='Escribí números positivos.';return}
+  $('rSteps').innerHTML=pl.P.map((p,i)=>`<li id="rs${i}">${p[0]}</li>`).join('');$('rRes').innerHTML='';let i=0;
+  const next=()=>{if(i>=pl.P.length){$('rRes').innerHTML=`Resultado exacto: <b>${fmtN(pl.res,6)}</b>. Con una regla común se leen 3 cifras.`;return}
+    document.querySelectorAll('[id^=rs]').forEach(li=>li.classList.toggle('now',li.id==='rs'+i));const[_,dx,cx]=pl.P[i];R.anim={s:performance.now(),dx0:R.dx,cx0:R.cx,dx1:dx,cx1:cx,done:()=>{i++;setTimeout(next,650)}}};next()};
+function rUpdate(now){if(!R.anim)return;const A=R.anim,k=Math.min(1,(now-A.s)/(reduce?1:1100)),e=ease(k);R.dx=A.dx0+(A.dx1-A.dx0)*e;R.cx=A.cx0+(A.cx1-A.cx0)*e;applyR();if(k>=1){R.anim=null;A.done&&A.done()}}
+buildRule();
+
+/* =========================================================
+   Pestañas y bucle
+   ========================================================= */
+const TABS=['pascal','leibniz','regla'];
+function go(name,push=true){if(!TABS.includes(name))name='pascal';
+  TABS.forEach(n=>{$('p-'+n).hidden=n!==name;document.querySelector(`[data-tab="${n}"]`).setAttribute('aria-selected',n===name)});
+  if(push&&location.hash!=='#'+name)try{history.replaceState(null,'','#'+name)}catch(e){}}
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>go(b.dataset.tab));addEventListener('hashchange',()=>go(location.hash.slice(1),false));
+go(location.hash.slice(1)||'pascal',false);
+function loop(now){try{
+  if(!$('p-pascal').hidden){pStep(now);const z1=bar.userData.z1;bar.position.z+=(z1-bar.position.z)*.15;PV.update(now)}
+  if(!$('p-leibniz').hidden){lUpdate(now);LV.update(now)}
+  if(!$('p-regla').hidden)rUpdate(now);
+  }catch(err){console.error(err)}requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
